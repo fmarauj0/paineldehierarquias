@@ -1,23 +1,30 @@
 import { createFileRoute } from "@tanstack/react-router";
-
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+import { Dashboard } from "@/components/hierarchy/dashboard";
+import { sourceQuery, sourceSearch } from "@/lib/hierarchy-query";
 export const Route = createFileRoute("/")({
+  validateSearch: sourceSearch,
+  loaderDeps: ({ search }) => ({ fonte: search.fonte }),
+  loader: ({ context, deps }) => context.queryClient.ensureQueryData(sourceQuery(deps.fonte)),
+  head: () => ({
+    meta: [
+      { title: "Painel de hierarquias | Grupo Muffato" },
+      {
+        name: "description",
+        content:
+          "Organograma de equipes do Grupo Muffato: avaliadores, setores e colaboradores por canal.",
+      },
+      { property: "og:title", content: "Painel de hierarquias | Grupo Muffato" },
+      {
+        property: "og:description",
+        content: "Consulte as equipes de SEDE, FOODS, Cerro Verde e CD Melo.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: Index,
 });
-
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
 function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
+  const { fonte } = Route.useSearch();
+  return <Dashboard key={fonte} channel="sede" sourceId={fonte} />;
 }

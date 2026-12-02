@@ -14,7 +14,28 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      hierarchy_sources: {
+        Row: {
+          created_at: string
+          employees: NonNullable<Json>
+          filename: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          employees: NonNullable<Json>
+          filename: string
+          id?: string
+        }
+        Update: {
+          created_at?: string
+          employees?: NonNullable<Json>
+          filename?: string
+          id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
