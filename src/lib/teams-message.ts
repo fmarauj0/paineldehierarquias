@@ -1,84 +1,88 @@
 import { TEAMS_EMAILS } from "@/data/teams-contacts";
 
+/**
+ * Modelo específico do Painel de Hierarquias.
+ * Placeholders disponíveis: {nome}, {lista} e {total}.
+ */
 export const MODELO_PADRAO =
   "Tudo bem, {nome}? Segue a relação de colaboradores vinculados à sua equipe no painel de hierarquias:\n\n{lista}";
+
 export const MODELO_KEY = "hierarquias-mensagem-modelo-v1";
 export const MANUAL_KEY = "hierarquias-teams-manual-v1";
 
-const normalizeName = (value: string) =>
-  value.normalize("NFD")
-    .split("")
-    .filter((char) => {
-      const code = char.charCodeAt(0);
-      return code < 768 || code > 879;
-    })
-    .join("")
+export function normalizarNome(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
     .trim()
-    .split(" ")
-    .filter(Boolean)
-    .join(" ")
+    .replace(/\s+/g, " ")
     .toUpperCase();
-
-const esc = (value: string) =>
-  value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
-export function primeiroNome(nomeCompleto: string) {
-  const primeiro = nomeCompleto.trim().split(" ").filter(Boolean)[0] ?? "";
-  return primeiro.charAt(0).toUpperCase() + primeiro.slice(1).toLowerCase();
-}
-
-export function carregarModelo(): string {
-  try {
-    return localStorage.getItem(MODELO_KEY) || MODELO_PADRAO;
-  } catch {
-    return MODELO_PADRAO;
-  }
 }
 
 function lerManuais(): Record<string, string> {
   try {
-    return JSON.parse(localStorage.getItem(MANUAL_KEY) || "{}") as Record<string, string>;
+    const value: unknown = JSON.parse(localStorage.getItem(MANUAL_KEY) || "{}");
+    if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+    return value as Record<string, string>;
   } catch {
     return {};
   }
 }
 
+const EMAILS_NORM = new Map<string, string>(
+  Object.entries(TEAMS_EMAILS).map(
+    ([name, email]) => [normalizarNome(name), email] as [string, string],
+  ),
+);
+
+/** Contatos cadastrados manualmente têm prioridade sobre a base fixa. */
+export function emailTeams(nome: string): string | null {
+  const key = normalizarNome(nome);
+  return lerManuais()[key] ?? EMAILS_NORM.get(key) ?? null;
+}
+
 export function extrairEmailTeams(entrada: string): string | null {
-  const trimmed = entrada.trim();
-  const raw = trimmed.includes("users=")
-    ? trimmed.split("users=")[1]?.split("&")[0] ?? ""
-    : trimmed;
-  let candidate = "";
-  try {
-    candidate = decodeURIComponent(raw).split(",")[0]?.trim() ?? "";
-  } catch {
-    return null;
+  const value = entrada.trim();
+  const match = value.match(/[?&]users=([^&]+)/i);
+  let email = value;
+
+  if (match?.[1]) {
+    try {
+      email = decodeURIComponent(match[1]).split(",")[0].trim();
+    } catch {
+      return null;
+    }
   }
-  const at = candidate.indexOf("@");
-  const dot = candidate.lastIndexOf(".");
-  if (!candidate || candidate.includes(" ") || at <= 0 || dot < at + 2 || dot === candidate.length - 1) {
-    return null;
-  }
-  return candidate.toLowerCase();
+
+  return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? email.toLowerCase() : null;
 }
 
 export function salvarLinkManual(nome: string, entrada: string): string | null {
   const email = extrairEmailTeams(entrada);
   if (!email) return null;
-  const manual = lerManuais();
-  manual[normalizeName(nome)] = email;
+
   try {
-    localStorage.setItem(MANUAL_KEY, JSON.stringify(manual));
+    const values = lerManuais();
+    values[normalizarNome(nome)] = email;
+    localStorage.setItem(MANUAL_KEY, JSON.stringify(values));
+    return email;
   } catch {
     return null;
   }
-  return email;
 }
 
-export function emailTeams(nome: string): string | null {
-  const key = normalizeName(nome);
-  const manual = typeof localStorage === "undefined" ? {} : lerManuais();
-  return manual[key] ?? TEAMS_EMAILS[key] ?? null;
+export function primeiroNome(nomeCompleto: string): string {
+  const first = nomeCompleto.trim().split(/\s+/)[0] ?? "";
+  return first.charAt(0).toUpperCase() + first.slice(1).toLowerCase();
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 export function montarMensagemEquipe(
@@ -88,35 +92,5 @@ export function montarMensagemEquipe(
 ): { texto: string; html: string } {
   const nome = primeiroNome(nomeGestor);
   const total = String(colaboradores.length);
-  const linhas = colaboradores.map((item, index) => String(index + 1).padStart(2, "0") + ". " + item.name);
-  const texto = modelo
-    .split("{nome}").join(nome)
-    .split("{total}").join(total)
-    .split("{lista}").join(linhas.join("\n"))
-    .replace(/\*([^*\n]+)\*/g, "$1");
-  const html = esc(modelo)
-    .split("{nome}").join(esc(nome))
-    .split("{total}").join(total)
-    .split("{lista}").join(linhas.map(esc).join("<br>"))
-    .replace(/\*([^*\n]+)\*/g, "<b>$1</b>")
-    .replace(/\n/g, "<br>");
-  return { texto, html };
-}
-
-export async function copiarRico(texto: string, html: string) {
-  try {
-    const item = new ClipboardItem({
-      "text/plain": new Blob([texto], { type: "text/plain" }),
-      "text/html": new Blob([html], { type: "text/html" }),
-    });
-    await navigator.clipboard.write([item]);
-  } catch {
-    await navigator.clipboard.writeText(texto);
-  }
-}
-
-export function linkTeams(nome: string, texto: string): string | null {
-  const email = emailTeams(nome);
-  if (!email) return null;
-  return "https://teams.microsoft.com/l/chat/0/0?users=" + encodeURIComponent(email) + "&message=" + encodeURIComponent(texto);
-}
+  const linhas = colaboradores.map(
+    (item, index) => `${String(index + 1).padStart(2, "0")}. ${item.name}`,
