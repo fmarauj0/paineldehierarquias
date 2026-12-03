@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MODELO_KEY, MODELO_PADRAO, montarMensagem } from "@/lib/teams-message";
@@ -7,6 +7,7 @@ export function TeamsMessageEditor({ open, modelo, onClose, onSave }: {
   open: boolean; modelo: string; onClose: () => void; onSave: (value: string) => void;
 }) {
   const [value, setValue] = useState(modelo);
+  useEffect(() => setValue(modelo), [modelo]);
   const preview = montarMensagem("Maria Silva", ["ANA BEATRIZ SOUZA", "CARLOS EDUARDO LIMA"], value);
   function save() {
     try { localStorage.setItem(MODELO_KEY, value); } catch { /* sessão sem armazenamento */ }
