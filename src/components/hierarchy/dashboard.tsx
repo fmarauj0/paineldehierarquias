@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
@@ -21,6 +21,9 @@ import {
   CircleHelp,
   UserRound,
   ArrowDown,
+  MessageSquare,
+  Pencil,
+  Send,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -36,6 +39,8 @@ import {
 } from "@/lib/hierarchy";
 import { sourceQuery } from "@/lib/hierarchy-query";
 import { ImportDialog } from "./import-dialog";
+import { EditorMensagem } from "./message-editor";
+import { carregarModelo, copiarRico, linkTeams, montarMensagemEquipe, salvarLinkManual } from "@/lib/teams-message";
 
 const icons = { sede: Building2, foods: Factory, "cerro-verde": Mountain, "cd-melo": Warehouse };
 export function Dashboard({ channel, sourceId }: { channel: ChannelId; sourceId: string }) {
@@ -46,6 +51,10 @@ export function Dashboard({ channel, sourceId }: { channel: ChannelId; sourceId:
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [copied, setCopied] = useState("");
+  const [messageModel, setMessageModel] = useState("");
+  const [messageEditorOpen, setMessageEditorOpen] = useState(false);
+  const [messageCopied, setMessageCopied] = useState(false);
+  useEffect(() => setMessageModel(carregarModelo()), []);
   const teamRef = useRef<HTMLElement>(null);
   const local = useMemo(
     () => source.employees.filter((row) => channelOf(row.branch) === channel),
@@ -88,6 +97,38 @@ export function Dashboard({ channel, sourceId }: { channel: ChannelId; sourceId:
       toast.error("Não foi possível copiar o nome. Verifique a permissão do navegador.");
     }
   }
+  async function copyTeamMessage() {
+    if (!selected || selected.unassigned) return;
+    const { texto, html } = montarMensagemEquipe(selected.name, selected.employees, messageModel);
+    try {
+      await copiarRico(texto, html);
+      setMessageCopied(true);
+      toast.success("Mensagem copiada");
+      window.setTimeout(() => setMessageCopied(false), 2200);
+    } catch {
+      toast.error("Não foi possível copiar a mensagem.");
+    }
+  }
+  async function openTeams() {
+    if (!selected || selected.unassigned) return;
+    const { texto, html } = montarMensagemEquipe(selected.name, selected.employees, messageModel);
+    let url = linkTeams(selected.name, texto);
+    if (!url) {
+      const entered = window.prompt(`Cole o link do Teams ou o e-mail de ${selected.name}:`);
+      if (entered === null) return;
+      if (!salvarLinkManual(selected.name, entered)) {
+        toast.error("Link inválido. Informe um e-mail ou link do Teams com users=...");
+        return;
+      }
+      url = linkTeams(selected.name, texto);
+    }
+    if (!url) return;
+    window.open(url, "_blank", "noopener,noreferrer");
+    void copiarRico(texto, html).then(
+      () => toast.success("Conversa aberta e mensagem copiada para revisão."),
+      () => toast.error("Conversa aberta, mas não foi possível copiar a mensagem."),
+    );
+  }
   async function share() {
     try {
       await navigator.clipboard.writeText(
@@ -107,6 +148,13 @@ export function Dashboard({ channel, sourceId }: { channel: ChannelId; sourceId:
   }
   return (
     <>
+      {messageEditorOpen && (
+        <EditorMensagem
+          modelo={messageModel || carregarModelo()}
+          onSalvar={setMessageModel}
+          onFechar={() => setMessageEditorOpen(false)}
+        />
+      )}
       <header className="app-header">
         <div className="page-width flex h-20 items-center justify-between gap-4">
           <Link
@@ -369,6 +417,19 @@ export function Dashboard({ channel, sourceId }: { channel: ChannelId; sourceId:
                       )}
                     </div>
                   </div>
+                  {!selected.unassigned && (
+                    <div className="flex flex-wrap gap-2 border-b border-border px-6 py-4">
+                      <Button variant="outline" className="h-9 text-xs" onClick={() => void copyTeamMessage()}>
+                        <MessageSquare /> {messageCopied ? "Mensagem copiada" : "Copiar mensagem"}
+                      </Button>
+                      <Button className="h-9 text-xs" onClick={() => void openTeams()}>
+                        <Send /> Abrir conversa no Teams
+                      </Button>
+                      <Button variant="ghost" className="h-9 text-xs" onClick={() => setMessageEditorOpen(true)}>
+                        <Pencil /> Editar mensagem
+                      </Button>
+                    </div>
+                  )}
                   <div className="flex items-center justify-between border-b border-border px-6 py-4">
                     <span className="flex items-center gap-2 text-xs font-semibold">
                       <UsersRound className="size-4 text-primary" />
