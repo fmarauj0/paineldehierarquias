@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import initial from "@/data/hierarchy-initial.json";
-import { channelOf, evaluatorsFor, parseCsv, alphabetical } from "./hierarchy";
+import { channelOf, DEPARTMENTS_TO_IGNORE, evaluatorsFor, parseCsv, alphabetical } from "./hierarchy";
 const header = "Colaborador;Filial;Departamento;Cargo;Líder";
 describe("Hierarchy rules", () => {
   it("unifies both requested FOODS branch categories", () => {
@@ -13,6 +13,18 @@ describe("Hierarchy rules", () => {
     expect(initial.filter((row) => channelOf(row.branch) === "cd-melo")).toHaveLength(423);
     expect(initial.filter((row) => channelOf(row.branch) === "cerro-verde")).toHaveLength(0);
     expect(initial.filter((row) => !channelOf(row.branch))).toHaveLength(0);
+  });
+  it("ignores all listed departments and keeps near matches", () => {
+    const excludedRows = DEPARTMENTS_TO_IGNORE.map(
+      (department, index) => `EXCLUIDO ${index};SEDE ADM;${department};Cargo;LIDER`,
+    ).join("\n");
+    const nearMatch = `${header}\n${excludedRows}\nMANTER;SEDE ADM;${DEPARTMENTS_TO_IGNORE[0]} EXTRA;Analista;GESTOR`;
+    const employees = parseCsv(nearMatch);
+
+    expect(DEPARTMENTS_TO_IGNORE).toHaveLength(84);
+    expect(employees).toHaveLength(1);
+    expect(employees[0]?.name).toBe("MANTER");
+    expect(employees[0]?.department).toBe(`${DEPARTMENTS_TO_IGNORE[0]} EXTRA`);
   });
   it("sorts evaluators alphabetically inside the sector", () => {
     const employees = parseCsv(
