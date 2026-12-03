@@ -40,7 +40,7 @@ import {
 import { sourceQuery } from "@/lib/hierarchy-query";
 import { ImportDialog } from "./import-dialog";
 import { EditorMensagem } from "./message-editor";
-import { carregarModelo, copiarRico, linkTeams, montarMensagemEquipe, salvarLinkManual } from "@/lib/teams-message";
+import { carregarModelo, copiarRico, emailTeams, linkTeams, montarMensagemEquipe, salvarLinkManual } from "@/lib/teams-message";
 
 const icons = { sede: Building2, foods: Factory, "cerro-verde": Mountain, "cd-melo": Warehouse };
 export function Dashboard({ channel, sourceId }: { channel: ChannelId; sourceId: string }) {
@@ -418,16 +418,29 @@ export function Dashboard({ channel, sourceId }: { channel: ChannelId; sourceId:
                     </div>
                   </div>
                   {!selected.unassigned && (
-                    <div className="flex flex-wrap gap-2 border-b border-border px-6 py-4">
-                      <Button variant="outline" className="h-9 text-xs" onClick={() => void copyTeamMessage()}>
-                        <MessageSquare /> {messageCopied ? "Mensagem copiada" : "Copiar mensagem"}
-                      </Button>
-                      <Button className="h-9 text-xs" onClick={() => void openTeams()}>
-                        <Send /> Abrir conversa no Teams
-                      </Button>
-                      <Button variant="ghost" className="h-9 text-xs" onClick={() => setMessageEditorOpen(true)}>
-                        <Pencil /> Editar mensagem
-                      </Button>
+                    <div className="border-b border-border px-6 py-4">
+                      <div className="mb-3 flex flex-wrap items-center gap-2 text-[10px]">
+                        {emailTeams(selected.name) ? (
+                          <span className="rounded-full bg-primary/10 px-2.5 py-1 font-medium text-primary">
+                            Contato Teams cadastrado
+                          </span>
+                        ) : (
+                          <span className="rounded-full bg-amber-500/10 px-2.5 py-1 font-medium text-amber-700 dark:text-amber-300">
+                            1 contato pendente — será solicitado ao abrir a conversa
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <Button variant="outline" className="h-9 text-xs" onClick={() => void copyTeamMessage()}>
+                          <MessageSquare /> {messageCopied ? "Mensagem copiada" : "Copiar mensagem"}
+                        </Button>
+                        <Button className="h-9 text-xs" onClick={() => void openTeams()}>
+                          <Send /> Abrir conversa no Teams
+                        </Button>
+                        <Button variant="ghost" className="h-9 text-xs" onClick={() => setMessageEditorOpen(true)}>
+                          <Pencil /> Editar mensagem
+                        </Button>
+                      </div>
                     </div>
                   )}
                   <div className="flex items-center justify-between border-b border-border px-6 py-4">
