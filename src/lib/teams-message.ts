@@ -14,9 +14,9 @@ export const MANUAL_KEY = "hierarquias-teams-manual-v1";
 export function normalizarNome(value: string): string {
   return value
     .normalize("NFD")
-    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .trim()
-    .replace(/\\s+/g, " ")
+    .replace(/\s+/g, " ")
     .toUpperCase();
 }
 
@@ -57,7 +57,7 @@ export function extrairEmailTeams(entrada: string): string | null {
     }
   }
 
-  return /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email)
+  return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)
     ? email.toLowerCase()
     : null;
 }
@@ -77,7 +77,7 @@ export function salvarLinkManual(nome: string, entrada: string): string | null {
 }
 
 export function primeiroNome(nomeCompleto: string): string {
-  const first = nomeCompleto.trim().split(/\\s+/)[0] ?? "";
+  const first = nomeCompleto.trim().split(/\s+/)[0] ?? "";
   return first.charAt(0).toUpperCase() + first.slice(1).toLowerCase();
 }
 
@@ -108,8 +108,8 @@ export function montarMensagemEquipe(
     .split("{total}")
     .join(total)
     .split("{lista}")
-    .join(linhas.join("\\n"))
-    .replace(/\\*([^*\\n]+)\\*/g, "$1");
+    .join(linhas.join("\n"))
+    .replace(/\*([^*\n]+)\*/g, "$1");
 
   const html = escapeHtml(modelo)
     .split("{nome}")
@@ -118,8 +118,8 @@ export function montarMensagemEquipe(
     .join(total)
     .split("{lista}")
     .join(linhas.map(escapeHtml).join("<br>"))
-    .replace(/\\*([^*\\n]+)\\*/g, "<b>$1</b>")
-    .replace(/\\n/g, "<br>");
+    .replace(/\*([^*\n]+)\*/g, "<b>$1</b>")
+    .replace(/\n/g, "<br>");
 
   return { texto, html };
 }
@@ -138,7 +138,7 @@ export function montarMensagem(
 
   return {
     texto: result.texto,
-    html: result.html.replace(/<b>/g, "<strong>").replace(/<\\/b>/g, "</strong>"),
+    html: result.html.replace(/<b>/g, "<strong>").replace(/<\/b>/g, "</strong>"),
   };
 }
 
