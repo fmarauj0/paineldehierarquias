@@ -28,6 +28,11 @@ describe("mensagens de hierarquia para Teams", () => {
     expect(html).toContain("&lt;script&gt;");
   });
 
+  it("substitui todos os marcadores repetidos do modelo", () => {
+    const { texto } = montarMensagemEquipe("MARIA SILVA", [{ name: "ANA" }], "{nome} / {nome} / {total} / {lista}");
+    expect(texto).toBe("Maria / Maria / 1 / 01. ANA");
+  });
+
   it("carrega o modelo padrão e persiste um modelo personalizado", () => {
     expect(carregarModelo()).toBe(MODELO_PADRAO);
     localStorage.setItem(MODELO_KEY, "Olá {nome}");
