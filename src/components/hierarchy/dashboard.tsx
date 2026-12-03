@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
@@ -36,6 +36,8 @@ import {
 } from "@/lib/hierarchy";
 import { sourceQuery } from "@/lib/hierarchy-query";
 import { ImportDialog } from "./import-dialog";
+import { TeamsMessageEditor } from "./teams-message-editor";
+import { carregarModelo, copiarMensagem, emailTeams, linkTeams, MODELO_PADRAO, montarMensagem, salvarLinkManual } from "@/lib/teams-message";
 
 const icons = { sede: Building2, foods: Factory, "cerro-verde": Mountain, "cd-melo": Warehouse };
 export function Dashboard({ channel, sourceId }: { channel: ChannelId; sourceId: string }) {
@@ -46,6 +48,9 @@ export function Dashboard({ channel, sourceId }: { channel: ChannelId; sourceId:
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [copied, setCopied] = useState("");
+  const [messageModel, setMessageModel] = useState(MODELO_PADRAO);
+  const [editorOpen, setEditorOpen] = useState(false);
+  useEffect(() => setMessageModel(carregarModelo()), []);
   const teamRef = useRef<HTMLElement>(null);
   const local = useMemo(
     () => source.employees.filter((row) => channelOf(row.branch) === channel),
@@ -86,6 +91,35 @@ export function Dashboard({ channel, sourceId }: { channel: ChannelId; sourceId:
       setTimeout(() => setCopied(""), 2200);
     } catch {
       toast.error("Não foi possível copiar o nome. Verifique a permissão do navegador.");
+    }
+  }
+  const selectedNames = selected?.employees.map((employee) => employee.name) ?? [];
+  const selectedMessage = selected ? montarMensagem(selected.name, selectedNames, messageModel) : null;
+  async function copyTeamsMessage() {
+    if (!selected || !selectedMessage) return;
+    try {
+      await copiarMensagem(selectedMessage.texto, selectedMessage.html);
+      toast.success("Mensagem copiada");
+    } catch {
+      toast.error("Não foi possível copiar a mensagem.");
+    }
+  }
+  function openTeamsMessage() {
+    if (!selected || !selectedMessage) return;
+    let url = linkTeams(selected.name, selectedMessage.texto);
+    if (!url) {
+      const entry = window.prompt(`Não encontramos o e-mail de Teams de ${selected.name}. Cole o e-mail ou um link do Teams:`);
+      if (!entry) return;
+      const email = salvarLinkManual(selected.name, entry);
+      if (!email) {
+        toast.error("E-mail ou link do Teams inválido.");
+        return;
+      }
+      url = linkTeams(selected.name, selectedMessage.texto);
+    }
+    if (url) {
+      window.open(url, "_blank", "noopener,noreferrer");
+      void copyTeamsMessage();
     }
   }
   async function share() {
@@ -369,6 +403,27 @@ export function Dashboard({ channel, sourceId }: { channel: ChannelId; sourceId:
                       )}
                     </div>
                   </div>
+                  {!selected.unassigned && (
+                    <div className="border-b border-border bg-muted/20 px-6 py-4">
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <div className="text-xs font-semibold">Mensagem individual</div>
+                          <p className="mt-1 text-[10px] text-muted-foreground">
+                            {selectedNames.length} liderados · {emailTeams(selected.name) ? "Contato Teams localizado" : "Contato ainda não cadastrado"}
+                          </p>
+                        </div>
+                        <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => setEditorOpen(true)}>Editar modelo</Button>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <Button variant="outline" size="sm" className="h-9 text-xs" onClick={() => void copyTeamsMessage()}>
+                          <Copy /> Copiar mensagem
+                        </Button>
+                        <Button size="sm" className="h-9 text-xs" onClick={openTeamsMessage}>
+                          <ArrowUpRight /> Abrir no Teams
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                   <div className="flex items-center justify-between border-b border-border px-6 py-4">
                     <span className="flex items-center gap-2 text-xs font-semibold">
                       <UsersRound className="size-4 text-primary" />
@@ -468,6 +523,7 @@ export function Dashboard({ channel, sourceId }: { channel: ChannelId; sourceId:
           </span>
         </footer>
       </main>
+      <TeamsMessageEditor open={editorOpen} modelo={messageModel} onClose={() => setEditorOpen(false)} onSave={setMessageModel} />
       <ImportDialog open={importOpen} onClose={() => setImportOpen(false)} onImported={imported} />
     </>
   );
