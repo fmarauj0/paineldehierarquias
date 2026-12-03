@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-const moduleUrl = new URL("../dist/server/index.mjs", import.meta.url);
+const moduleUrl = new URL("../.output/server/index.mjs", import.meta.url);
 const serverModule = await import(moduleUrl.href);
 const worker = serverModule.default ?? serverModule;
 
