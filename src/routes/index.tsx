@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Dashboard } from "@/components/hierarchy/dashboard";
+import { DashboardView } from "@/components/hierarchy/dashboard-view";
 import { sourceQuery, sourceSearch } from "@/lib/hierarchy-query";
 export const Route = createFileRoute("/")({
   validateSearch: sourceSearch,
@@ -26,5 +26,5 @@ export const Route = createFileRoute("/")({
 });
 function Index() {
   const { fonte } = Route.useSearch();
-  return <Dashboard key={fonte} channel="sede" sourceId={fonte} />;
+  return <DashboardView key={fonte} channel="sede" sourceId={fonte} />;
 }

@@ -1,6 +1,6 @@
 # Painel de hierarquias
 
-- [x] Ajustar a inicialização da versão publicada; validar os testes e os quatro canais no editor.
+- [x] Isolar a exibição do painel no navegador e remover a dependência dos botões que impede a abertura; validar importação, compartilhamento e quatro canais.
 - [ ] Confirmar a abertura no endereço público após publicar a correção (aguarda nova publicação).
 - [x] Aplicar a identidade visual do TXT.
 - [x] Organizar a planilha por canal, setor, avaliador e liderados; unificar FOODS.

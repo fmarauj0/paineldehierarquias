@@ -14,4 +14,16 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+
+  it.each(["sede", "foods", "cerro-verde", "cd-melo"])(
+    "keeps the public %s channel accessible with the shared snapshot",
+    (channel) => {
+      const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+      const sourceId = "12345678-1234-1234-1234-123456789abc";
+      const matches = router.matchRoutes(`/canal/${channel}`, { fonte: sourceId });
+      expect(matches.at(-1)?.routeId).toBe("/canal/$channel");
+      expect(matches.at(-1)?.params).toEqual({ channel });
+      expect(matches.at(-1)?.search).toEqual({ fonte: sourceId });
+    },
+  );
 });

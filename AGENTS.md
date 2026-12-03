@@ -33,7 +33,8 @@ use the editor.
 
 ## Hierarchy dashboard
 
-- Keep Nitro server dynamic imports inlined so generated CommonJS helpers initialize before their callers on hosting.
+- Load the dashboard through React.lazy and createClientOnlyFn inside ClientOnly so browser UI dependencies never initialize in the server bundle; retain the default Nitro bundling settings.
+- Keep Button independent of Radix Slot so basic controls do not introduce CommonJS initialization dependencies.
 - Keep hierarchy grouping, channel normalization and spreadsheet validation in `src/lib/hierarchy.ts` so imports and all views use identical rules.
 - Treat imported sources as immutable public snapshots, accessed through validated server functions with the publishable client; this preserves shared versions without public update/delete privileges.
 - The initial sanitized spreadsheet is source data bundled in `src/data`; only name, branch, department, role and leader are retained to avoid exposing unrelated personal fields.

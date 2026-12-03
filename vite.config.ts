@@ -8,18 +8,8 @@
 // hosting already compresses at the edge.
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
-import type { NitroConfig } from "nitro/types";
-
-// The wrapper exposes only common Nitro options; Nitro also supports inlining.
-const serverBundle = {
-  preset: "cloudflare-module",
-  inlineDynamicImports: true,
-} satisfies NitroConfig;
 
 export default defineConfig({
-  // Keep CommonJS runtime helpers and their callers in the same server bundle.
-  // Splitting them into _libs chunks can create an initialization cycle on hosting.
-  nitro: serverBundle,
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this

@@ -1,5 +1,5 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { Dashboard } from "@/components/hierarchy/dashboard";
+import { DashboardView } from "@/components/hierarchy/dashboard-view";
 import { CHANNELS } from "@/lib/hierarchy";
 import { sourceQuery, sourceSearch } from "@/lib/hierarchy-query";
 export const Route = createFileRoute("/canal/$channel")({
@@ -32,5 +32,5 @@ function Channel() {
   const { fonte } = Route.useSearch();
   const found = CHANNELS.find((item) => item.id === channel);
   if (!found) return null;
-  return <Dashboard key={`${fonte}-${channel}`} channel={found.id} sourceId={fonte} />;
+  return <DashboardView key={`${fonte}-${channel}`} channel={found.id} sourceId={fonte} />;
 }
