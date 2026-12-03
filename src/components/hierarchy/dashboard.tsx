@@ -87,6 +87,7 @@ export function Dashboard({ channel, sourceId }: { channel: ChannelId; sourceId:
   const noLeader = local.filter(
     (row) => !row.leader || normalize(row.leader) === "NAO INFORMADO",
   ).length;
+  // Clipboard access stays inside browser event handlers, never during SSR rendering.
   async function copyName(name: string) {
     try {
       await navigator.clipboard.writeText(name);
