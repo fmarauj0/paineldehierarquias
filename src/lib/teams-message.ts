@@ -49,17 +49,16 @@ export function extrairEmailTeams(entrada: string): string | null {
   const match = value.match(/[?&]users=([^&]+)/i);
   let email = value;
 
-  if (match?.[1]) {
+  const encoded = match?.[1];
+  if (encoded) {
     try {
-      email = decodeURIComponent(match[1]).split(",")[0].trim();
+      email = (decodeURIComponent(encoded).split(",")[0] ?? "").trim();
     } catch {
       return null;
     }
   }
 
-  return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)
-    ? email.toLowerCase()
-    : null;
+  return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? email.toLowerCase() : null;
 }
 
 export function salvarLinkManual(nome: string, entrada: string): string | null {

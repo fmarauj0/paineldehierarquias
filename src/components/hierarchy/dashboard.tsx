@@ -4,7 +4,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   Building2,
   Factory,
-  Mountain,
+  Truck,
   Warehouse,
   Network,
   Upload,
@@ -40,9 +40,16 @@ import {
 import { sourceQuery } from "@/lib/hierarchy-query";
 import { ImportDialog } from "./import-dialog";
 import { EditorMensagem } from "./message-editor";
-import { carregarModelo, copiarRico, emailTeams, linkTeams, montarMensagemEquipe, salvarLinkManual } from "@/lib/teams-message";
+import {
+  carregarModelo,
+  copiarRico,
+  emailTeams,
+  linkTeams,
+  montarMensagemEquipe,
+  salvarLinkManual,
+} from "@/lib/teams-message";
 
-const icons = { sede: Building2, foods: Factory, "cerro-verde": Mountain, "cd-melo": Warehouse };
+const icons = { sede: Building2, foods: Factory, "cerro-verde": Truck, "cd-melo": Warehouse };
 export function Dashboard({ channel, sourceId }: { channel: ChannelId; sourceId: string }) {
   const { data: source } = useSuspenseQuery(sourceQuery(sourceId));
   const navigate = useNavigate();
@@ -432,13 +439,21 @@ export function Dashboard({ channel, sourceId }: { channel: ChannelId; sourceId:
                         )}
                       </div>
                       <div className="flex flex-wrap gap-2">
-                        <Button variant="outline" className="h-9 text-xs" onClick={() => void copyTeamMessage()}>
+                        <Button
+                          variant="outline"
+                          className="h-9 text-xs"
+                          onClick={() => void copyTeamMessage()}
+                        >
                           <MessageSquare /> {messageCopied ? "Mensagem copiada" : "Copiar mensagem"}
                         </Button>
                         <Button className="h-9 text-xs" onClick={() => void openTeams()}>
                           <Send /> Abrir conversa no Teams
                         </Button>
-                        <Button variant="ghost" className="h-9 text-xs" onClick={() => setMessageEditorOpen(true)}>
+                        <Button
+                          variant="ghost"
+                          className="h-9 text-xs"
+                          onClick={() => setMessageEditorOpen(true)}
+                        >
                           <Pencil /> Editar mensagem
                         </Button>
                       </div>
